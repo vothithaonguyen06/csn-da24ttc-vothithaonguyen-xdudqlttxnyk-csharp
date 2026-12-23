@@ -67,7 +67,7 @@
 - Thiết kế giao diện Web cơ bản bằng HTML, CSS và JavaScript.
 - Xây dựng giao diện quản lý bệnh nhân, loại xét nghiệm và phiếu xét nghiệm.
 
-**Trạng thái:** Đang thực hiện.
+**Trạng thái:** Đã hoàn thành .
 
 ### Tuần 5: 09/11/2026 – 15/11/2026
 
@@ -75,7 +75,7 @@
 - Xây dựng chức năng đăng nhập và phân quyền Quản lý/Nhân viên.
 - Lập trình chức năng quản lý bệnh nhân, loại xét nghiệm và phiếu xét nghiệm.
 
-**Trạng thái:** Đang thực hiện.
+**Trạng thái:** Đã hoàn thành .
 
 ### Tuần 6: 16/11/2026 – 22/11/2026
 
@@ -84,7 +84,7 @@
 - Lập trình chức năng nhập và quản lý kết quả xét nghiệm.
 - Hiển thị trạng thái kết quả theo khoảng tham chiếu mô phỏng.
 
-**Trạng thái:** Chưa thực hiện.
+**Trạng thái:** Đã hoàn thành .
 
 ### Tuần 7: 23/11/2026 – 29/11/2026
 
@@ -93,7 +93,7 @@
 - Xây dựng chức năng tạo QR Code và tra cứu kết quả trên Web.
 - Kiểm tra các luồng xử lý chính.
 
-**Trạng thái:** Chưa thực hiện.
+**Trạng thái:** Đã hoàn thành .
 
 ### Tuần 8: 30/11/2026 – 06/12/2026
 
@@ -101,7 +101,7 @@
 - Kiểm thử các chức năng bằng dữ liệu mô phỏng.
 - Sửa lỗi và hoàn thiện các chức năng chính của hệ thống.
 
-**Trạng thái:** Chưa thực hiện.
+**Trạng thái:** Đã hoàn thành .
 
 ### Giai đoạn hoàn thiện báo cáo: 07/12/2026 – 28/12/2026
 
@@ -111,7 +111,7 @@
 - Cập nhật README.md theo tiến độ thực tế.
 - Hoàn thiện báo cáo và chuẩn bị sản phẩm đồ án.
 
-**Trạng thái:** Chưa thực hiện.
+**Trạng thái:** Đã hoàn thành .
 
 ## 6. Hướng dẫn sử dụng
 
