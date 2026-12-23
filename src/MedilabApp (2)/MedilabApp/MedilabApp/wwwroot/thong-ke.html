@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDILAB - Thống kê hoạt động</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main">
+  <header class="topbar" id="topbar"></header>
+  <main class="content" id="content">
+    <div class="stats" id="stats"></div>
+    <div class="row">
+      <div class="card"><h3>Doanh thu theo ngày</h3><div id="rev"></div></div>
+      <div class="card"><h3>Tỷ lệ xét nghiệm theo nhóm</h3><div id="grp"></div></div>
+    </div>
+    <div class="row">
+      <div class="card"><h3>Số phiếu theo trạng thái</h3><table><tbody id="stt"></tbody></table></div>
+      <div class="card"><h3>Doanh thu theo phương thức thanh toán</h3><table><tbody id="pt"></tbody></table></div>
+    </div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/app.js"></script>
+<script>
+  // Chỉ vai trò "Quản lý" được vào trang này (phân quyền)
+  const U = initLayout('tk', 'Thống kê hoạt động', 'Báo cáo và thống kê xét nghiệm, doanh thu', ['Quản lý']);
+
+  (async () => {
+    let d;
+    try {
+      d = await api('/api/thongke/tong-quan');
+      if (!d) return;
+    } catch (err) {
+      document.getElementById('stats').innerHTML = loiHtml(err.message); return;
+    }
+
+    document.getElementById('stats').innerHTML = [
+      ['Tổng số bệnh nhân', d.soBenhNhan], ['Tổng số phiếu', d.soPhieu],
+      ['Tổng số lượt xét nghiệm', d.soLuotXn], ['Tổng doanh thu', money(d.doanhThu)]
+    ].map(([t, v]) => `<div class="stat"><span>${t}</span><b>${v}</b></div>`).join('');
+
+    // Doanh thu theo ngày (GROUP BY ngày trong bảng THANHTOAN)
+    const ngay = d.theoNgay || [], max = Math.max(0, ...ngay.map(x => Number(x.tong)));
+    document.getElementById('rev').innerHTML = ngay.length
+      ? `<div class="bars">${ngay.map(x => `<div class="bar-col"><div class="bar-val">${(Number(x.tong) / 1000).toLocaleString('vi-VN')}k</div><div class="bar" style="height:${max ? Math.round(Number(x.tong) / max * 85) : 0}%"></div></div>`).join('')}</div>
+         <div class="bar-lbl">${ngay.map(x => `<span>${fmtDate(x.ngay).slice(0, 5)}</span>`).join('')}</div>`
+      : '<p class="note">Chưa có giao dịch thanh toán.</p>';
+
+    // Tỷ lệ xét nghiệm theo nhóm
+    const nhom = d.theoNhom || [], tongXn = nhom.reduce((s, x) => s + Number(x.soLuong), 0);
+    document.getElementById('grp').innerHTML = nhom.map(x => {
+      const pt = tongXn ? Math.round(Number(x.soLuong) / tongXn * 100) : 0;
+      return `<div class="hbar"><span>${esc(x.nhom)}</span><div class="track"><i style="width:${pt}%"></i></div><b>${pt}%</b></div>`;
+    }).join('') || '<p class="note">Chưa có dữ liệu.</p>';
+
+    // Số phiếu theo trạng thái (trạng thái không có phiếu nào hiện 0)
+    const demTT = Object.fromEntries((d.theoTrangThai || []).map(x => [x.trangThai, x.soLuong]));
+    document.getElementById('stt').innerHTML = TRANG_THAI.map(s =>
+      `<tr><td>${tagTT(s)}</td><td class="num"><b>${demTT[s] || 0}</b></td></tr>`).join('');
+
+    document.getElementById('pt').innerHTML = (d.theoPhuongThuc || []).map(x =>
+      `<tr><td>${esc(x.phuongThuc)}</td><td class="num"><b>${money(x.tong)}</b></td></tr>`).join('')
+      || '<tr><td class="empty">Chưa có dữ liệu.</td></tr>';
+  })();
+</script>
+</body>
+</html>

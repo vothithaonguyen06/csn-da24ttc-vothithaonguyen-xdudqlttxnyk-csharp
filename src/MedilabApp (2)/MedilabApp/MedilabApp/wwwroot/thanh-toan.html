@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDILAB - Thanh toán dịch vụ xét nghiệm</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main">
+  <header class="topbar" id="topbar"></header>
+  <main class="content" id="content">
+    <div class="card">
+      <div class="toolbar">
+        <input id="q" placeholder="Tìm theo mã phiếu hoặc tên bệnh nhân...">
+        <select id="st"><option value="">Tất cả trạng thái</option><option>Đã thanh toán</option><option>Chưa thanh toán</option></select>
+      </div>
+      <table id="tblTT">
+        <thead><tr><th>Mã phiếu</th><th>Bệnh nhân</th><th class="num">Tổng tiền</th><th class="num">Đã thanh toán</th><th class="num">Còn lại</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="card" id="pay"></div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const U = initLayout('tt', 'Thanh toán dịch vụ xét nghiệm', 'Cập nhật và quản lý thanh toán');
+  const tbody = document.querySelector('#tblTT tbody'), pay = document.getElementById('pay');
+  let cur = null, dsPhieu = [];
+
+  async function taiDanhSach() {
+    try { dsPhieu = await api('/api/phieu') || []; }
+    catch (err) { tbody.innerHTML = `<tr><td colspan="7">${loiHtml(err.message)}</td></tr>`; dsPhieu = null; }
+  }
+
+  function renderList() {
+    if (!dsPhieu) return;
+    const q = normalize(document.getElementById('q').value.trim()), st = document.getElementById('st').value;
+    const rows = dsPhieu.filter(p => (!st || p.ttTT === st) && normalize(p.so + ' ' + p.tenBenhNhan).includes(q));
+    tbody.innerHTML = rows.map(p => {
+      const da = Number(p.daThanhToan || 0), con = Number(p.tong) - da;
+      return `<tr class="${p.ma === cur ? 'selected' : ''}"><td class="code">${esc(p.so)}</td><td>${esc(p.tenBenhNhan)}</td>
+        <td class="num">${money(p.tong)}</td><td class="num">${money(da)}</td><td class="num">${money(con)}</td><td>${tagPay(p.ttTT)}</td>
+        <td>${con > 0 ? `<button class="btn sm" data-pay="${p.ma}">Thanh toán</button>` : ''}</td></tr>`;
+    }).join('') || '<tr><td colspan="7" class="empty">Không có phiếu phù hợp.</td></tr>';
+  }
+
+  function renderPay() {
+    const p = dsPhieu && dsPhieu.find(x => x.ma === cur);
+    if (!p) { pay.innerHTML = '<p class="note">Bấm "Thanh toán" ở một phiếu chưa thanh toán để ghi nhận thu tiền.</p>'; return; }
+    const con = Number(p.tong) - Number(p.daThanhToan || 0);
+    pay.innerHTML = `<h3>Thông tin thanh toán</h3>
+      <div class="grid">
+        <div class="field"><label>Mã phiếu</label><input value="${esc(p.so)}" readonly></div>
+        <div class="field"><label>Bệnh nhân</label><input value="${esc(p.tenBenhNhan)}" readonly></div>
+        <div class="field"><label>Tổng tiền</label><input value="${money(p.tong)}" readonly></div>
+        <div class="field"><label for="pt">Phương thức</label><select id="pt"><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
+        <div class="field"><label>Số tiền thu (thu đủ phần còn lại)</label><input value="${money(con)}" readonly></div>
+        <div class="field"><label>Thu ngân</label><input value="${esc(U.ten)}" readonly></div>
+      </div>
+      <div class="btns"><button class="btn primary" id="xacNhan">Xác nhận thanh toán</button></div>`;
+    document.getElementById('xacNhan').addEventListener('click', async ev => {
+      ev.target.disabled = true;
+      try {
+        // Máy chủ tự tính số tiền còn lại, ghi THANHTOAN và cập nhật TRANGTHAITHANHTOAN của phiếu
+        const r = await api(`/api/phieu/${p.ma}/thanh-toan`, 'POST', { pt: document.getElementById('pt').value });
+        if (!r) return;
+        alert(`Đã ghi nhận thanh toán ${p.so}: ${money(r.soTien)}.`);
+        cur = null;
+        await taiDanhSach(); renderList(); renderPay();
+      } catch (err) {
+        alert(err.message);
+        ev.target.disabled = false;
+      }
+    });
+  }
+
+  tbody.addEventListener('click', e => {
+    const b = e.target.closest('[data-pay]');
+    if (b) { cur = Number(b.dataset.pay); renderList(); renderPay(); }
+  });
+  document.getElementById('q').addEventListener('input', renderList);
+  document.getElementById('st').addEventListener('change', renderList);
+  renderPay();
+  taiDanhSach().then(() => { renderList(); renderPay(); });
+</script>
+</body>
+</html>

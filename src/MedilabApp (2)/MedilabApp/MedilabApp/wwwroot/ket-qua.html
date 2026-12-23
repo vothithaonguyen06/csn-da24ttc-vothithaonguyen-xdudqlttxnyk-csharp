@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDILAB - Quản lý kết quả xét nghiệm</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main">
+  <header class="topbar" id="topbar"></header>
+  <main class="content" id="content">
+    <div class="card no-print">
+      <div class="toolbar">
+        <input id="q" placeholder="Tìm theo mã phiếu hoặc tên bệnh nhân...">
+        <select id="st"><option value="">Tất cả trạng thái</option></select>
+      </div>
+      <table id="tblPhieu">
+        <thead><tr><th>Mã phiếu</th><th>Bệnh nhân</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thanh toán</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="card" id="detail"></div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const U = initLayout('kq', 'Quản lý kết quả xét nghiệm', 'Ghi nhận mẫu, nhập – duyệt kết quả và in phiếu kết quả');
+  const tbody = document.querySelector('#tblPhieu tbody'), detail = document.getElementById('detail');
+  let cur = Number(new URLSearchParams(location.search).get('ma')) || null;   // phiếu đang xem
+  let dsPhieu = [];      // GET /api/phieu
+  let ph = null;         // GET /api/phieu/{cur}: phiếu + mẫu + chỉ số kèm kết quả
+
+  document.getElementById('st').insertAdjacentHTML('beforeend', TRANG_THAI.map(s => `<option>${s}</option>`).join(''));
+
+  /* ---- Danh sách phiếu (có lọc theo từ khóa + trạng thái) ---- */
+  async function taiDanhSach() {
+    try { dsPhieu = await api('/api/phieu') || []; }
+    catch (err) { tbody.innerHTML = `<tr><td colspan="6">${loiHtml(err.message)}</td></tr>`; dsPhieu = null; }
+  }
+  function renderList() {
+    if (!dsPhieu) return;
+    const q = normalize(document.getElementById('q').value.trim()), st = document.getElementById('st').value;
+    const rows = dsPhieu.filter(p => (!st || p.tt === st) && normalize(p.so + ' ' + p.tenBenhNhan).includes(q));
+    tbody.innerHTML = rows.map(p => `<tr class="${p.ma === cur ? 'selected' : ''}"><td class="code">${esc(p.so)}</td>
+      <td>${esc(p.tenBenhNhan)}</td><td>${fmtDateTime(p.ngay)}</td><td>${tagTT(p.tt)}</td><td>${tagPay(p.ttTT)}</td>
+      <td><button class="btn sm" data-view="${p.ma}">Xem</button></td></tr>`).join('')
+      || '<tr><td colspan="6" class="empty">Không có phiếu phù hợp.</td></tr>';
+  }
+
+  /* ---- Chi tiết phiếu: mẫu + bảng kết quả + các nút theo trạng thái ---- */
+  async function taiChiTiet() {
+    ph = null;
+    if (!cur) return;
+    try { ph = await api('/api/phieu/' + cur); }
+    catch (err) { ph = { loi: err.message }; }
+  }
+  function renderDetail() {
+    const p = ph;
+    if (p && p.loi) { detail.innerHTML = loiHtml(p.loi); return; }
+    if (!p) {
+      if (!cur) detail.innerHTML = '<p class="note">Bấm "Xem" ở một phiếu để xem chi tiết, ghi nhận mẫu và nhập kết quả.</p>';
+      return;
+    }
+    const rows = p.chiSo || [];
+    const coGT = r => r.gt !== null && r.gt !== undefined;
+    const daNhap = rows.length > 0 && rows.every(coGT);
+    const daDuyet = daNhap && rows.every(r => r.duyet);
+    const nhap = p.tt === 'Đang xét nghiệm' && !daDuyet;                 // đang cho nhập kết quả
+    const coKQ = ['Đã có kết quả', 'Đã trả kết quả'].includes(p.tt);
+    const mau = (p.mau || []).map(m => `${esc(m.so)} (${esc(m.loai)})`).join('; ') || '—';
+
+    const bang = rows.map(r => {
+      const giaTri = nhap
+        ? `<input class="in-kq" type="number" step="any" min="0" data-cs="${r.chiSo}" data-ct="${r.ct}" data-min="${r.min}" data-max="${r.max}" value="${coGT(r) ? r.gt : ''}">`
+        : (coGT(r) ? r.gt : '—');
+      const dg = coGT(r) ? tagEval(danhGia(r.gt, r.min, r.max)) : '—';
+      return `<tr><td class="code">${esc(r.code)}</td><td>${esc(r.ten)}</td><td>${giaTri}</td><td>${esc(r.dv)}</td><td>${r.min} – ${r.max}</td><td class="dg">${dg}</td></tr>`;
+    }).join('');
+
+    const nut = [];
+    if (p.tt === 'Đã tiếp nhận') nut.push('<button class="btn primary" data-act="mau">Ghi nhận mẫu</button>');
+    if (p.tt === 'Đã lấy mẫu')   nut.push('<button class="btn primary" data-act="bd">Bắt đầu xét nghiệm</button>');
+    if (nhap) {
+      nut.push('<button class="btn" data-act="save">Lưu kết quả</button>');
+      if (daNhap && U.vaiTro === 'Quản lý') nut.push('<button class="btn primary" data-act="duyet">Duyệt kết quả</button>');
+    }
+    if (p.tt === 'Đã có kết quả') {
+      const daTT = p.ttTT === 'Đã thanh toán';
+      nut.push(`<button class="btn primary" data-act="tra" ${daTT ? '' : 'disabled title="Cần thanh toán trước khi trả kết quả"'}>Trả kết quả</button>`);
+    }
+    if (coKQ) nut.push('<button class="btn" data-act="in">In phiếu kết quả</button>');
+
+    let ghiChu = '';
+    if (nhap && daNhap && U.vaiTro !== 'Quản lý') ghiChu = 'Đã lưu đủ kết quả, đang chờ Quản lý duyệt.';
+    if (p.tt === 'Đã có kết quả' && p.ttTT !== 'Đã thanh toán') ghiChu = 'Cần thanh toán (trang Thanh toán) trước khi trả kết quả.';
+
+    detail.innerHTML = `
+      <h3>Chi tiết kết quả xét nghiệm - ${esc(p.so)}</h3>
+      <div class="info">
+        <div><span>Bệnh nhân</span>${maBN(p.bn)} - ${esc(p.tenBenhNhan)}</div>
+        <div><span>Ngày sinh / Giới tính</span>${fmtDate(p.ngaySinh)} / ${esc(p.gioiTinh)}</div>
+        <div><span>Ngày tạo phiếu</span>${fmtDateTime(p.ngay)}</div>
+        <div><span>Nhân viên tiếp nhận</span>${esc(p.tenNhanVien)}</div>
+        <div><span>Mẫu xét nghiệm</span>${mau}</div>
+        <div><span>Trạng thái</span>${tagTT(p.tt)}</div>
+        ${coKQ ? `<div><span>Mã tra cứu</span><b>${esc(p.tracuu)}</b> · <a class="no-print" href="tra-cuu.html?ma=${encodeURIComponent(p.tracuu)}" target="_blank">Mở trang tra cứu</a></div>` : ''}
+      </div>
+      <table><thead><tr><th>Mã chỉ số</th><th>Tên chỉ số</th><th>Kết quả</th><th>Đơn vị</th><th>Khoảng tham chiếu</th><th>Đánh giá</th></tr></thead><tbody>${bang}</tbody></table>
+      <p class="note" style="margin-top:10px">Khoảng tham chiếu là dữ liệu mô phỏng. Kết quả chỉ phục vụ học tập, không dùng để chẩn đoán hoặc kết luận bệnh.</p>
+      ${ghiChu ? `<p class="note no-print" style="margin-top:6px;color:#b26a00">${ghiChu}</p>` : ''}
+      <div class="btns no-print">${nut.join('')}</div>`;
+  }
+
+  // Sau mỗi thao tác: đọc lại dữ liệu từ SQL Server rồi vẽ lại
+  async function lamMoi() {
+    await Promise.all([taiDanhSach(), taiChiTiet()]);
+    renderList(); renderDetail();
+  }
+
+  /* ---- Các thao tác chuyển trạng thái (mỗi thao tác gọi một API) ---- */
+  const act = {
+    mau:   () => api(`/api/phieu/${cur}/lay-mau`, 'POST'),                                          // Đã tiếp nhận -> Đã lấy mẫu
+    bd:    () => api(`/api/phieu/${cur}/trang-thai`, 'PUT', { trangThai: 'Đang xét nghiệm' }),    // Đã lấy mẫu -> Đang xét nghiệm
+    save() {                                                                                        // Lưu các giá trị đã nhập (có thể nhập từng phần)
+      const inputs = [...detail.querySelectorAll('input.in-kq')];
+      if (inputs.some(i => i.value !== '' && (isNaN(Number(i.value)) || Number(i.value) < 0)))
+        throw new Error('Giá trị kết quả phải là số không âm.');
+      const items = inputs.filter(i => i.value !== '')
+        .map(i => ({ chiSo: Number(i.dataset.cs), ct: Number(i.dataset.ct), gt: Number(i.value) }));
+      if (!items.length) throw new Error('Chưa nhập giá trị nào.');
+      return api(`/api/phieu/${cur}/ket-qua`, 'POST', { items });
+    },
+    duyet: () => api(`/api/phieu/${cur}/duyet-ket-qua`, 'POST'),                                   // Quản lý duyệt -> Đã có kết quả
+    tra:   () => api(`/api/phieu/${cur}/tra-ket-qua`, 'POST')                                      // -> Đã trả kết quả
+  };
+
+  document.addEventListener('click', async e => {
+    const v = e.target.closest('[data-view]');
+    if (v) {
+      cur = Number(v.dataset.view); history.replaceState(null, '', '?ma=' + cur);
+      renderList(); await taiChiTiet(); renderDetail(); return;
+    }
+    const b = e.target.closest('[data-act]');
+    if (!b || !cur) return;
+    if (b.dataset.act === 'in') { window.print(); return; }
+    b.disabled = true;
+    try {
+      await act[b.dataset.act]();
+      if (b.dataset.act === 'save') alert('Đã lưu kết quả.');
+      await lamMoi();
+    } catch (err) {
+      alert(err.message);
+      b.disabled = false;
+    }
+  });
+  // Gõ giá trị thì tự hiện Thấp / Bình thường / Cao ngay trên dòng đó
+  detail.addEventListener('input', e => {
+    const i = e.target.closest('.in-kq'); if (!i) return;
+    i.closest('tr').querySelector('.dg').innerHTML = i.value === '' ? '—'
+      : tagEval(danhGia(Number(i.value), Number(i.dataset.min), Number(i.dataset.max)));
+  });
+  document.getElementById('q').addEventListener('input', renderList);
+  document.getElementById('st').addEventListener('change', renderList);
+  renderDetail();
+  lamMoi();
+</script>
+</body>
+</html>

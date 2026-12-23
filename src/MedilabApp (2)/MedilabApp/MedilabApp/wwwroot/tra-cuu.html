@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDILAB - Tra cứu kết quả xét nghiệm</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="public">
+<div class="public-wrap">
+  <div class="public-head no-print"><b>MEDILAB</b><span class="note">Tra cứu kết quả xét nghiệm</span></div>
+  <div class="card no-print">
+    <form id="f" style="display:flex;gap:10px">
+      <input id="ma" placeholder="Nhập mã tra cứu, ví dụ TC-A1B2C3D4E5" style="flex:1;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:14px;background:var(--soft)">
+      <button class="btn primary" type="submit">Tra cứu</button>
+    </form>
+  </div>
+  <div class="card" id="out"></div>
+  <div class="warn">Dữ liệu trên trang này là dữ liệu mô phỏng phục vụ học tập. Khoảng tham chiếu có thể khác giữa các phòng xét nghiệm. Hệ thống không chẩn đoán hay kết luận bệnh.</div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script>
+  // Trang dành cho bệnh nhân: KHÔNG cần đăng nhập, chỉ cần mã tra cứu (mã trong QR-Code)
+  const out = document.getElementById('out'), box = document.getElementById('ma');
+
+  async function tra(ma) {
+    ma = (ma || '').trim().toUpperCase();
+    if (!ma) { out.innerHTML = '<p class="note">Nhập mã tra cứu hoặc quét mã QR trên phiếu để xem kết quả.</p>'; return; }
+    let p;
+    try {
+      p = await api('/api/tracuu?ma=' + encodeURIComponent(ma));
+      if (!p) return;
+    } catch (err) {
+      out.innerHTML = loiHtml(err.message); return;
+    }
+    if (!['Đã có kết quả', 'Đã trả kết quả'].includes(p.tt)) {
+      out.innerHTML = `<h3>Phiếu ${esc(p.so)}</h3><p>Phiếu đang ở trạng thái ${tagTT(p.tt)}. Kết quả sẽ xem được khi phiếu có kết quả.</p>`; return;
+    }
+    const dong = (p.chiSo || []).map(r => `<tr><td class="code">${esc(r.code)}</td><td>${esc(r.ten)}</td><td><b>${r.gt ?? '—'}</b></td><td>${esc(r.dv)}</td>
+        <td>${r.min} – ${r.max}</td><td>${r.gt !== null && r.gt !== undefined ? tagEval(danhGia(r.gt, r.min, r.max)) : '—'}</td></tr>`).join('');
+    out.innerHTML = `<h3>Kết quả xét nghiệm - ${esc(p.so)}</h3>
+      <div class="info">
+        <div><span>Bệnh nhân</span>${esc(p.tenBenhNhan)}</div><div><span>Ngày sinh / Giới tính</span>${fmtDate(p.ngaySinh)} / ${esc(p.gioiTinh)}</div>
+        <div><span>Ngày lập phiếu</span>${fmtDateTime(p.ngay)}</div><div><span>Trạng thái</span>${tagTT(p.tt)}</div>
+      </div>
+      <table><thead><tr><th>Mã chỉ số</th><th>Tên chỉ số</th><th>Kết quả</th><th>Đơn vị</th><th>Khoảng tham chiếu</th><th>Đánh giá</th></tr></thead><tbody>${dong}</tbody></table>
+      <div class="btns no-print"><button class="btn" onclick="window.print()">In phiếu kết quả</button></div>`;
+  }
+
+  document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); tra(box.value); });
+  const ma = new URLSearchParams(location.search).get('ma');   // QR sẽ mở trang này dạng tra-cuu.html?ma=...
+  if (ma) { box.value = ma; }
+  tra(ma || '');
+</script>
+</body>
+</html>

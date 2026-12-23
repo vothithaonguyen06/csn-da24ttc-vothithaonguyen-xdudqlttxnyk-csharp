@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDILAB - Tạo phiếu xét nghiệm</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main">
+  <header class="topbar" id="topbar"></header>
+  <main class="content" id="content">
+    <form class="js-validate" id="fPhieu" novalidate style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <h3>Thông tin bệnh nhân</h3>
+        <div class="grid">
+          <div class="field span2"><label for="bn">Bệnh nhân</label>
+            <select id="bn" data-rule="required"></select><small class="error"></small></div>
+          <div class="field"><label>Ngày sinh</label><input id="ns" readonly></div>
+          <div class="field"><label>Giới tính</label><input id="gt" readonly></div>
+          <div class="field"><label>Số điện thoại</label><input id="sdt" readonly></div>
+          <div class="field"><label>Địa chỉ</label><input id="dc" readonly></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Thông tin phiếu xét nghiệm</h3>
+        <div class="grid">
+          <div class="field"><label>Mã phiếu (tự động)</label><input id="so" readonly></div>
+          <div class="field"><label>Ngày lập phiếu</label><input id="ngay" readonly></div>
+          <div class="field"><label>Nhân viên tiếp nhận</label><input id="nv" readonly></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Danh sách xét nghiệm</h3>
+        <table id="tests">
+          <thead><tr><th style="width:40px"></th><th>Nhóm</th><th>Tên xét nghiệm</th><th>Chỉ số</th><th class="num">Giá</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Xét nghiệm đã chọn</h3>
+        <ul class="chosen" id="list"></ul>
+      </div>
+
+      <div class="totalbar">
+        <div class="sum"><span>Tổng tiền:</span><b id="total">0 đ</b></div>
+        <div class="btns" style="margin:0"><button type="reset" class="btn">Hủy</button><button type="submit" class="btn primary">Lưu phiếu</button></div>
+      </div>
+    </form>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const U = initLayout('phieu', 'Tạo phiếu xét nghiệm', 'Tiếp nhận thông tin bệnh nhân và lập phiếu xét nghiệm');
+  const $ = id => document.getElementById(id);
+  let dsBN = [];
+
+  // Mã phiếu (PXN-YYYYMMDD-STT) và mã tra cứu do máy chủ sinh khi lưu, tránh trùng khi nhiều người cùng lập phiếu
+  function datLai() {
+    $('so').value = '(tự sinh khi lưu)'; $('ngay').value = fmtDateTime(isoNow()); $('nv').value = U.ten;
+    ['ns', 'gt', 'sdt', 'dc'].forEach(id => $(id).value = '');
+  }
+
+  $('bn').addEventListener('change', () => {          // chọn bệnh nhân thì tự điền thông tin
+    const b = dsBN.find(x => x.ma === Number($('bn').value));
+    $('ns').value = b ? fmtDate(b.ns) : ''; $('gt').value = b ? b.gt : '';
+    $('sdt').value = b ? b.sdt : '';       $('dc').value = b ? b.dc : '';
+  });
+
+  (async () => {
+    let nhom, loai, chiSo;
+    try {
+      [dsBN, nhom, loai, chiSo] = await Promise.all([
+        api('/api/benhnhan'), api('/api/danhmuc/nhom'), api('/api/danhmuc/loai'), api('/api/danhmuc/chiso')
+      ]);
+      if (!dsBN || !nhom || !loai || !chiSo) return;
+    } catch (err) {
+      document.querySelector('#tests tbody').innerHTML = `<tr><td colspan="5">${loiHtml(err.message)}</td></tr>`; return;
+    }
+    dsBN.sort((a, b) => a.ma - b.ma);
+    $('bn').innerHTML = '<option value="">-- Chọn bệnh nhân --</option>' +
+      dsBN.map(b => `<option value="${b.ma}">${maBN(b.ma)} - ${esc(b.ten)}</option>`).join('');
+
+    // Danh sách xét nghiệm (cột thứ 3 là tên: app.js lấy cột này để hiện trong danh sách đã chọn)
+    const tenNhom = ma => (nhom.find(n => n.ma === ma) || {}).ten || '';
+    document.querySelector('#tests tbody').innerHTML = loai.map(x => {
+      const codes = chiSo.filter(c => c.xn === x.ma).map(c => esc(c.code)).join(', ');
+      return `<tr data-price="${x.gia}"><td><input type="checkbox" value="${x.ma}"></td><td>${esc(tenNhom(x.nhom))}</td>
+              <td>${esc(x.ten)}</td><td class="code">${codes}</td><td class="num">${money(x.gia)}</td></tr>`;
+    }).join('');
+
+    // Mở từ trang khác với ?bn=... thì chọn sẵn bệnh nhân
+    const bnUrl = new URLSearchParams(location.search).get('bn');
+    if (bnUrl) { $('bn').value = bnUrl; $('bn').dispatchEvent(new Event('change')); }
+    capNhatTong();
+  })();
+
+  datLai(); capNhatTong();
+  $('fPhieu').addEventListener('reset', () => setTimeout(() => { datLai(); capNhatTong(); }, 0));
+
+  $('fPhieu').addEventListener('submit', async e => {
+    if (e.defaultPrevented) return;                   // chưa chọn bệnh nhân: app.js đã báo lỗi
+    e.preventDefault();
+    const xn = [...document.querySelectorAll('#tests input:checked')].map(i => Number(i.value));
+    if (!xn.length) { alert('Vui lòng chọn ít nhất một xét nghiệm.'); return; }
+    const btn = e.submitter; if (btn) btn.disabled = true;
+    try {
+      // Máy chủ tự tính tổng tiền từ bảng giá, sinh mã phiếu, ghi PHIEUXETNGHIEM + CHITIETPHIEU trong một giao dịch
+      const r = await api('/api/phieu', 'POST', { bn: Number($('bn').value), xn });
+      if (!r) return;
+      alert(`Đã tạo phiếu ${r.so} (tổng ${money(r.tong)}). Chuyển sang trang Kết quả để ghi nhận mẫu.`);
+      location.href = 'ket-qua.html?ma=' + r.ma;
+    } catch (err) {
+      alert(err.message);
+      if (btn) btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

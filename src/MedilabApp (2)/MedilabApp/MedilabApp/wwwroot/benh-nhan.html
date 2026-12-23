@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDILAB - Quản lý bệnh nhân</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main">
+  <header class="topbar" id="topbar"></header>
+  <main class="content" id="content">
+
+    <div class="card">
+      <div class="toolbar">
+        <input data-search-for="tblBN" placeholder="Tìm theo mã, họ tên, số điện thoại...">
+        <button class="btn primary" id="btnAdd">+ Thêm bệnh nhân</button>
+      </div>
+      <table id="tblBN">
+        <thead><tr><th>Mã BN</th><th>Họ và tên</th><th>Ngày sinh</th><th>Giới tính</th><th>Điện thoại</th><th>Địa chỉ</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <dialog id="dlg">
+      <form class="js-validate" id="fBN" novalidate>
+        <h3 id="dlgTitle">Thêm bệnh nhân</h3>
+        <div class="grid two">
+          <div class="field span2"><label for="ten">Họ và tên</label><input id="ten" data-rule="required"><small class="error"></small></div>
+          <div class="field"><label for="ns">Ngày sinh</label><input id="ns" type="date" data-rule="birth"><small class="error"></small></div>
+          <div class="field"><label for="gt">Giới tính</label><select id="gt"><option>Nam</option><option>Nữ</option></select><small class="error"></small></div>
+          <div class="field span2"><label for="sdt">Số điện thoại</label><input id="sdt" data-rule="required,phone"><small class="error"></small></div>
+          <div class="field span2"><label for="dc">Địa chỉ</label><input id="dc" data-rule="required"><small class="error"></small></div>
+        </div>
+        <div class="btns"><button type="button" class="btn" id="btnCancel">Hủy</button><button type="submit" class="btn primary">Lưu</button></div>
+      </form>
+    </dialog>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/app.js"></script>
+<script>
+const U = initLayout('bn', 'Quản lý bệnh nhân', 'Tra cứu, thêm mới và cập nhật thông tin bệnh nhân');
+const tbody = document.querySelector('#tblBN tbody'), dlg = document.getElementById('dlg'), form = document.getElementById('fBN');
+const $ = id => document.getElementById(id);
+let editId = null;                                   // null = đang thêm mới, số = đang sửa bệnh nhân đó
+let dsBN = [];                                       // danh sách đọc từ SQL Server (GET /api/benhnhan)
+
+async function render() {
+  try {
+    dsBN = await api('/api/benhnhan') || [];
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7">${loiHtml(err.message)}</td></tr>`; return;
+  }
+  tbody.innerHTML = dsBN.map(b => `<tr><td class="code">${maBN(b.ma)}</td><td>${esc(b.ten)}</td><td>${fmtDate(b.ns)}</td>
+    <td>${esc(b.gt)}</td><td>${esc(b.sdt)}</td><td>${esc(b.dc)}</td><td><button class="btn sm" data-edit="${b.ma}">Sửa</button></td></tr>`).join('')
+    || '<tr><td colspan="7" class="empty">Chưa có bệnh nhân nào.</td></tr>';
+}
+function openDialog(b) {
+  editId = b ? b.ma : null;
+  $('dlgTitle').textContent = b ? 'Sửa thông tin bệnh nhân ' + maBN(b.ma) : 'Thêm bệnh nhân';
+  $('ten').value = b ? b.ten : ''; $('ns').value = b ? b.ns : ''; $('gt').value = b && b.gt ? b.gt : 'Nam';
+  $('sdt').value = b ? b.sdt : ''; $('dc').value = b ? b.dc : '';
+  form.querySelectorAll('[data-rule]').forEach(i => showError(i, ''));
+  dlg.showModal();
+}
+$('btnAdd').addEventListener('click', () => openDialog(null));
+$('btnCancel').addEventListener('click', () => dlg.close());
+tbody.addEventListener('click', e => {
+  const btn = e.target.closest('[data-edit]');
+  if (btn) openDialog(dsBN.find(b => b.ma === Number(btn.dataset.edit)));
+});
+form.addEventListener('submit', async e => {
+  if (e.defaultPrevented) return;                    // app.js đã chặn vì còn lỗi
+  e.preventDefault();
+  const data = { ten: $('ten').value.trim(), ns: $('ns').value, gt: $('gt').value, sdt: $('sdt').value.trim(), dc: $('dc').value.trim() };
+  try {
+    if (editId) await api('/api/benhnhan/' + editId, 'PUT', data);   // UPDATE BENHNHAN
+    else        await api('/api/benhnhan', 'POST', data);            // INSERT INTO BENHNHAN
+    dlg.close();
+    await render();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+render();
+</script>
+</body>
+</html>

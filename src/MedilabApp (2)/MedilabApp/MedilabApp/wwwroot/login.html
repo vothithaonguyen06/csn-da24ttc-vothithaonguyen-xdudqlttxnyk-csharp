@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDILAB - Đăng nhập</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login">
+<form class="login-box js-validate" id="f" novalidate>
+  <h1>MEDILAB</h1>
+  <p>Đăng nhập để quản lý trung tâm xét nghiệm</p>
+  <div class="field">
+    <label for="user">Tên đăng nhập</label>
+    <input id="user" data-rule="required" autocomplete="username">
+    <small class="error"></small>
+  </div>
+  <div class="field">
+    <label for="pass">Mật khẩu</label>
+    <input id="pass" type="password" data-rule="required" autocomplete="current-password">
+    <small class="error"></small>
+  </div>
+  <button class="btn primary" type="submit">Đăng nhập</button>
+  <p class="note" style="margin:14px 0 0">Tài khoản mẫu: <b>admin</b> (Quản lý), <b>nhanvien1</b>, <b>nhanvien2</b> (Nhân viên). Bản demo nhận mật khẩu bất kỳ.</p>
+</form>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  
+document.getElementById('f').addEventListener('submit', async e => {
+    if (e.defaultPrevented) return;
+    e.preventDefault();
+
+    const user = document.getElementById('user').value.trim();
+    const pass = document.getElementById('pass').value;
+
+    try {
+        const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                user: user,
+                pass: pass
+            })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            showError(
+                document.getElementById('pass'),
+                data.message || 'Đăng nhập thất bại.'
+            );
+            return;
+        }
+
+        // Lưu thông tin người đăng nhập để giao diện sử dụng
+        sessionStorage.setItem('medilab_user', JSON.stringify({
+            ma: data.ma,
+            ten: data.ten,
+            vaiTro: data.vaiTro
+        }));
+
+        // Chuyển vào trang chủ
+        location.href = 'trang-chu.html';
+
+    } catch (err) {
+        alert('Không kết nối được máy chủ: ' + err.message);
+    }
+});
+
+</script>
+</body>
+</html>

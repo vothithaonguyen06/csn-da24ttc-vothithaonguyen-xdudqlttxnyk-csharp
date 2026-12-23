@@ -1,0 +1,6 @@
+@MedilabApp_HostAddress = http://localhost:5156
+
+GET {{MedilabApp_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

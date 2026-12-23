@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDILAB - Loại xét nghiệm</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main">
+  <header class="topbar" id="topbar"></header>
+  <main class="content" id="content">
+
+    <div class="card">
+      <h3>Danh mục loại xét nghiệm và bảng giá</h3>
+      <div class="toolbar"><input data-search-for="tblXN" placeholder="Tìm theo nhóm hoặc tên xét nghiệm..."></div>
+      <table id="tblXN">
+        <thead><tr><th>Nhóm</th><th>Tên xét nghiệm</th><th>Các chỉ số</th><th class="num">Giá</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Chỉ số, đơn vị tính và khoảng tham chiếu</h3>
+      <div class="toolbar"><input data-search-for="tblCS" placeholder="Tìm theo mã chỉ số hoặc tên chỉ số..."></div>
+      <table id="tblCS">
+        <thead><tr><th>Mã chỉ số</th><th>Tên chỉ số</th><th>Thuộc xét nghiệm</th><th>Đơn vị</th><th>Khoảng tham chiếu</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note" style="margin-top:12px">Khoảng tham chiếu và giá là dữ liệu mô phỏng, có thể khác giữa các phòng xét nghiệm, không dùng để chẩn đoán y khoa.</p>
+    </div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/app.js"></script>
+<script>
+const U = initLayout('xn', 'Loại xét nghiệm', 'Danh mục xét nghiệm, chỉ số, đơn vị tính, khoảng tham chiếu mô phỏng và giá');
+
+(async () => {
+  let nhom, loai, chiSo;
+  try {
+    [nhom, loai, chiSo] = await Promise.all([
+      api('/api/danhmuc/nhom'), api('/api/danhmuc/loai'), api('/api/danhmuc/chiso')
+    ]);
+    if (!nhom || !loai || !chiSo) return;
+  } catch (err) {
+    document.querySelector('#tblXN tbody').innerHTML = `<tr><td colspan="4">${loiHtml(err.message)}</td></tr>`; return;
+  }
+  const tenNhom = ma => (nhom.find(n => n.ma === ma) || {}).ten || '';
+  const tenXN = ma => (loai.find(x => x.ma === ma) || {}).ten || '';
+
+  document.querySelector('#tblXN tbody').innerHTML = loai.map(x => {
+    const codes = chiSo.filter(c => c.xn === x.ma).map(c => esc(c.code)).join(', ');
+    return `<tr><td>${esc(tenNhom(x.nhom))}</td><td>${esc(x.ten)}</td><td class="code">${codes}</td><td class="num">${money(x.gia)}</td></tr>`;
+  }).join('');
+
+  document.querySelector('#tblCS tbody').innerHTML = chiSo.map(c =>
+    `<tr><td class="code">${esc(c.code)}</td><td>${esc(c.ten)}</td><td>${esc(tenXN(c.xn))}</td><td>${esc(c.dv)}</td><td>${c.min} – ${c.max}</td></tr>`).join('');
+})();
+</script>
+</body>
+</html>

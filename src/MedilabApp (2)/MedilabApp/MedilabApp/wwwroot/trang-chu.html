@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDILAB - Trang chủ</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main">
+  <header class="topbar" id="topbar"></header>
+  <main class="content" id="content">
+
+    <div class="stats" id="stats"></div>
+    <div class="card no-print">
+      <h3>Thao tác nhanh</h3>
+      <div class="btns" style="margin-top:0">
+        <a class="btn primary" href="tao-phieu.html">Tạo phiếu xét nghiệm</a>
+        <a class="btn" href="benh-nhan.html">Quản lý bệnh nhân</a>
+        <a class="btn" href="ket-qua.html">Nhập kết quả</a>
+        <a class="btn" href="thanh-toan.html">Thanh toán</a>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Phiếu xét nghiệm gần đây</h3>
+      <table>
+        <thead><tr><th>Mã phiếu</th><th>Bệnh nhân</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thanh toán</th><th class="num">Tổng tiền</th></tr></thead>
+        <tbody id="recent"></tbody>
+      </table>
+      <p class="note" style="margin-top:12px">Dữ liệu đọc trực tiếp từ SQL Server (CSDL QLTTXNYK).</p>
+    </div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/app.js"></script>
+<script>
+const U = initLayout('home', 'Trang chủ', 'Số liệu nhanh và các phiếu xét nghiệm gần đây');
+
+(async () => {
+  let d;
+  try {
+    d = await api('/api/thongke/tong-quan');
+    if (!d) return;
+  } catch (err) {
+    document.getElementById('stats').innerHTML = loiHtml(err.message); return;
+  }
+  document.getElementById('stats').innerHTML = [
+    ['Tổng số bệnh nhân', d.soBenhNhan],
+    ['Tổng số phiếu xét nghiệm', d.soPhieu],
+    ['Phiếu đang chờ kết quả', d.choKetQua],
+    ['Doanh thu đã thu', money(d.doanhThu)]
+  ].map(([t, v]) => `<div class="stat"><span>${t}</span><b>${v}</b></div>`).join('');
+
+  document.getElementById('recent').innerHTML = d.phieuGanDay
+    .map(p => `<tr><td class="code">${esc(p.so)}</td><td>${esc(p.tenBenhNhan)}</td><td>${fmtDateTime(p.ngay)}</td>
+       <td>${tagTT(p.tt)}</td><td>${tagPay(p.ttTT)}</td><td class="num">${money(p.tong)}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="empty">Chưa có phiếu xét nghiệm.</td></tr>';
+})();
+</script>
+</body>
+</html>
