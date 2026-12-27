@@ -60,11 +60,11 @@ Tài khoản mẫu: `admin` (Quản lý), `nhanvien1`, `nhanvien2` (Nhân viên)
 
 ## 5. Hình ảnh
 
-![Đăng nhập]
+[Đăng nhập]
 
-![Trang chủ]
-
-![Quản lý kết quả]
+[Trang chủ]
+....
+[Quản lý kết quả]
 
 Xem thêm ảnh giao diện trong `thesis/abs/images/` và sơ đồ thiết kế trong `scr/design/`.
 
