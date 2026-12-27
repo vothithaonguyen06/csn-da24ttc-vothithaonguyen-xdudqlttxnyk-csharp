@@ -14,7 +14,7 @@
 
 - Kết quả nhập vào được lưu trong bảng KETQUA kèm người nhập, người duyệt và thời điểm.
 - Hệ thống tự gán Thấp / Bình thường / Cao và hiển thị màu sắc tương ứng; không đưa ra chẩn đoán hay kết luận bệnh.
-- Trạng thái phiếu chỉ chuyển theo đúng thứ tự, máy chủ từ chối các bước chuyển không hợp lệ.
+- Giao diện chỉ hiển thị thao tác phù hợp với trạng thái hiện tại của phiếu.
 - Chỉ Quản lý được duyệt kết quả; Nhân viên chỉ nhập kết quả.
 - Đã kiểm thử với các phiếu mẫu, kết quả khớp với kiểm tra bằng câu lệnh SQL.
 - Đã commit mã nguồn lên GitHub.
