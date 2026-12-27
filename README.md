@@ -112,13 +112,19 @@
 
 **Trạng thái:** Đã hoàn thành .
 
-## 6. Hướng dẫn sử dụng
+## 6. Cài đặt và chạy chương trình
+Yêu cầu: .NET SDK 8, SQL Server Express, SSMS.
 
-Hướng dẫn cài đặt, cấu hình cơ sở dữ liệu và chạy chương trình sẽ được bổ sung sau khi hoàn thiện ứng dụng.
-
+1. Tạo CSDL `QLTTXNYK` trong SSMS.
+2. Trên CSDL này, chạy lần lượt trong `setup/`: `QLTTXNYK.sql`, `01_RangBuoc.sql`, `02_DuLieuMau.sql`.
+3. Sửa tên máy chủ SQL trong `src/MedilabApp/MedilabApp/appsettings.json`.
+4. Chạy `dotnet run` trong `src/MedilabApp/MedilabApp`, mở địa chỉ hiện trên cửa sổ lệnh.
+5. Tài khoản mẫu: `admin`, `nhanvien1`, `nhanvien2`; mật khẩu `123456`.
 ## 7. Tác giả
 
 - **Sinh viên:** Võ Thị Thảo Nguyên
 - **Lớp:** DA24TTC
 - **Đề tài:** Xây dựng ứng dụng quản lý Trung tâm xét nghiệm y khoa
+- Email: vtthaonguyen06@gmail.com
+- Điện thoại: 0397510938
 
