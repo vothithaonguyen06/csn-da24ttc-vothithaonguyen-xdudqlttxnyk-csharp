@@ -14,7 +14,7 @@
 - Nhập và quản lý kết quả xét nghiệm mô phỏng.
 - Hiển thị trạng thái kết quả: Thấp, Bình thường hoặc Cao theo khoảng tham chiếu mô phỏng.
 - Quản lý thanh toán và in phiếu kết quả.
-- Hỗ trợ tra cứu kết quả bằng mã hoặc QR Code.
+- Hỗ trợ tra cứu kết quả bằng mã tra cứu.
 - Kiểm thử và hoàn thiện các chức năng chính của hệ thống.
 
 ## 3. Công nghệ sử dụng
@@ -30,9 +30,8 @@
 - Sử dụng dữ liệu giả lập, không sử dụng dữ liệu bệnh nhân thật.
 - Mô phỏng khoảng 5 nhóm xét nghiệm mẫu.
 - Hệ thống có hai nhóm người dùng nội bộ: Quản lý và Nhân viên.
-- Bệnh nhân không cần tài khoản, có thể tra cứu kết quả bằng mã hoặc QR Code.
+- Bệnh nhân không cần tài khoản, có thể tra cứu kết quả bằng mã tra cứu.
 - Không kết nối thiết bị xét nghiệm thực tế và không thực hiện chẩn đoán y khoa.
-- QR Code dùng để mở trang Web tra cứu kết quả.
 
 ## 5. Tiến độ thực hiện
 
@@ -90,7 +89,7 @@
 
 **Công việc:**
 - Xây dựng chức năng thanh toán và in phiếu kết quả.
-- Xây dựng chức năng tạo QR Code và tra cứu kết quả trên Web.
+- Xây dựng chức năng tra cứu kết quả bằng mã trên Web.
 - Kiểm tra các luồng xử lý chính.
 
 **Trạng thái:** Đã hoàn thành .
