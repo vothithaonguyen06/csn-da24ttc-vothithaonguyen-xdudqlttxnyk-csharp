@@ -60,11 +60,11 @@ Tài khoản mẫu: `admin` (Quản lý), `nhanvien1`, `nhanvien2` (Nhân viên)
 
 ## 5. Hình ảnh
 
-![Đăng nhập](thesis/abs/images/01-dang-nhap.png)
+![Đăng nhập]
 
-![Trang chủ](thesis/abs/images/02-trang-chu.png)
+![Trang chủ]
 
-![Quản lý kết quả](thesis/abs/images/06-ket-qua.png)
+![Quản lý kết quả]
 
 Xem thêm ảnh giao diện trong `thesis/abs/images/` và sơ đồ thiết kế trong `scr/design/`.
 
@@ -79,7 +79,7 @@ Xem thêm ảnh giao diện trong `thesis/abs/images/` và sơ đồ thiết k�
 | 5 | 09/11 – 15/11 | Đăng nhập, bệnh nhân, phiếu, mẫu | Hoàn thành |
 | 6 | 16/11 – 22/11 | Nhập kết quả, trạng thái, đánh giá kết quả | Hoàn thành |
 | 7 | 23/11 – 22/12 | Thanh toán, in phiếu, tra cứu, thống kê | Hoàn thành |
-| 8 | 23/12 – 28/12 | Kiểm thử, hoàn thiện giao diện và báo cáo | Đang thực hiện |
+| 8 | 23/12 – 28/12 | Kiểm thử, hoàn thiện giao diện và báo cáo | Hoàn thành |
 
 ## 7. Hạn chế
 
